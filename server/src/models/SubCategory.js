@@ -12,6 +12,14 @@ const subCategorySchema = new mongoose.Schema(
       ref: 'Category',
       required: [true, 'Category is required'],
     },
+    variantAttributes: {
+      type: [String],
+      default: ['RAM (GB)'],
+      validate: {
+        validator: (attrs) => Array.isArray(attrs) && attrs.length >= 1,
+        message: 'At least one variant attribute is required',
+      },
+    },
     is_deleted: {
       type: Boolean,
       default: false,

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   useAddCategoryMutation,
@@ -52,8 +52,13 @@ export default function CategoriesPage() {
     useState<SubCategoryModalState>({ open: false });
   const [subCategoryName, setSubCategoryName] = useState('');
   const [subCategoryParentId, setSubCategoryParentId] = useState('');
+  const [variantAttributes, setVariantAttributes] = useState<string[]>([
+    'RAM (GB)',
+  ]);
+  const [attributeInput, setAttributeInput] = useState('');
   const [subCategoryNameError, setSubCategoryNameError] = useState('');
   const [subCategoryParentError, setSubCategoryParentError] = useState('');
+  const [attributeError, setAttributeError] = useState('');
 
   // Delete confirmation state
   const [deleteTarget, setDeleteTarget] = useState<
@@ -110,17 +115,52 @@ export default function CategoriesPage() {
     if (!activeCategory) return;
     setSubCategoryName('');
     setSubCategoryParentId(activeCategory._id);
+    setVariantAttributes(['RAM (GB)']);
+    setAttributeInput('');
     setSubCategoryNameError('');
     setSubCategoryParentError('');
+    setAttributeError('');
     setSubCategoryModal({ open: true, mode: 'add' });
   };
 
   const openEditSubCategoryModal = (subCategory: SubCategory) => {
     setSubCategoryName(subCategory.name);
     setSubCategoryParentId(subCategory.category);
+    setVariantAttributes(
+      subCategory.variantAttributes?.length
+        ? subCategory.variantAttributes
+        : ['RAM (GB)']
+    );
+    setAttributeInput('');
     setSubCategoryNameError('');
     setSubCategoryParentError('');
+    setAttributeError('');
     setSubCategoryModal({ open: true, mode: 'edit', subCategory });
+  };
+
+  const handleAddAttribute = () => {
+    const trimmed = attributeInput.trim();
+    if (!trimmed) return;
+    if (
+      variantAttributes.some(
+        (attr) => attr.toLowerCase() === trimmed.toLowerCase()
+      )
+    ) {
+      setAttributeError('Attribute already added');
+      return;
+    }
+    setVariantAttributes((prev) => [...prev, trimmed]);
+    setAttributeInput('');
+    setAttributeError('');
+  };
+
+  const handleRemoveAttribute = (attrToRemove: string) => {
+    if (variantAttributes.length <= 1) {
+      setAttributeError('At least one variant attribute is required');
+      return;
+    }
+    setVariantAttributes((prev) => prev.filter((a) => a !== attrToRemove));
+    setAttributeError('');
   };
 
   const handleSaveCategory = async (e: React.FormEvent) => {
@@ -179,6 +219,24 @@ export default function CategoriesPage() {
       setSubCategoryNameError('');
     }
 
+    let nextAttributes = [...variantAttributes];
+    const pendingAttr = attributeInput.trim();
+    if (
+      pendingAttr &&
+      !nextAttributes.some(
+        (attr) => attr.toLowerCase() === pendingAttr.toLowerCase()
+      )
+    ) {
+      nextAttributes.push(pendingAttr);
+    }
+
+    if (nextAttributes.length < 1) {
+      setAttributeError('At least one variant attribute is required');
+      hasError = true;
+    } else {
+      setAttributeError('');
+    }
+
     if (hasError) return;
 
     try {
@@ -187,12 +245,14 @@ export default function CategoriesPage() {
           id: subCategoryModal.subCategory._id,
           name: trimmed,
           category: subCategoryParentId,
+          variantAttributes: nextAttributes,
         }).unwrap();
         toast.success('Sub-category updated');
       } else {
         await addSubCategory({
           name: trimmed,
           category: subCategoryParentId,
+          variantAttributes: nextAttributes,
         }).unwrap();
         toast.success('Sub-category added');
       }
@@ -203,6 +263,19 @@ export default function CategoriesPage() {
         'Failed to save sub-category';
       setSubCategoryNameError(msg);
     }
+  };
+
+  const handleRequestDeleteCategory = (cat: Category) => {
+    const subCount = cat.subCategoryCount ?? 0;
+    if (subCount > 0) {
+      toast.warning(
+        `Cannot delete "${cat.name}" while it has ${subCount} ${
+          subCount === 1 ? 'sub-category' : 'sub-categories'
+        }. Delete them first.`
+      );
+      return;
+    }
+    setDeleteTarget({ type: 'category', item: cat });
   };
 
   const handleConfirmDelete = async () => {
@@ -288,9 +361,7 @@ export default function CategoriesPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
-                        setDeleteTarget({ type: 'category', item: cat })
-                      }
+                      onClick={() => handleRequestDeleteCategory(cat)}
                       aria-label={`Delete ${cat.name}`}
                       className="rounded-md p-1.5 text-[#64748B] transition hover:bg-red-50 hover:text-[#EF4444]"
                     >
@@ -336,31 +407,46 @@ export default function CategoriesPage() {
                 key={sub._id}
                 className="flex items-center justify-between gap-1.5 rounded-lg border border-[#E2E8F0] px-2.5 py-2.5 text-sm text-[#0F172A] sm:gap-2 sm:px-3.5"
               >
-                <span className="min-w-0 truncate font-medium">{sub.name}</span>
-                <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
-                  <span className="text-xs text-[#64748B]">
-                    {sub.productCount ?? 0} products
-                  </span>
-                  <div className="flex items-center gap-0.5">
-                    <button
-                      type="button"
-                      onClick={() => openEditSubCategoryModal(sub)}
-                      aria-label={`Edit ${sub.name}`}
-                      className="rounded-md p-1.5 text-[#64748B] transition hover:bg-slate-100 hover:text-[#4F46E5]"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDeleteTarget({ type: 'subCategory', item: sub })
-                      }
-                      aria-label={`Delete ${sub.name}`}
-                      className="rounded-md p-1.5 text-[#64748B] transition hover:bg-red-50 hover:text-[#EF4444]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate font-medium">{sub.name}</span>
+                    <span className="shrink-0 text-xs text-[#64748B]">
+                      {sub.productCount ?? 0} products
+                    </span>
                   </div>
+                  <div className="flex flex-wrap gap-1">
+                    {(sub.variantAttributes?.length
+                      ? sub.variantAttributes
+                      : ['RAM (GB)']
+                    ).map((attr) => (
+                      <span
+                        key={attr}
+                        className="rounded bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-[#64748B] ring-1 ring-[#E2E8F0]"
+                      >
+                        {attr}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-0.5">
+                  <button
+                    type="button"
+                    onClick={() => openEditSubCategoryModal(sub)}
+                    aria-label={`Edit ${sub.name}`}
+                    className="rounded-md p-1.5 text-[#64748B] transition hover:bg-slate-100 hover:text-[#4F46E5]"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDeleteTarget({ type: 'subCategory', item: sub })
+                    }
+                    aria-label={`Delete ${sub.name}`}
+                    className="rounded-md p-1.5 text-[#64748B] transition hover:bg-red-50 hover:text-[#EF4444]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
                 </div>
               </div>
             ))}
@@ -387,7 +473,7 @@ export default function CategoriesPage() {
               setCategoryName(e.target.value);
               if (categoryError) setCategoryError('');
             }}
-            placeholder="e.g. Electronics"
+            placeholder="e.g. Appliances"
             error={categoryError}
           />
 
@@ -466,9 +552,68 @@ export default function CategoriesPage() {
               setSubCategoryName(e.target.value);
               if (subCategoryNameError) setSubCategoryNameError('');
             }}
-            placeholder="e.g. Laptops"
+            placeholder="e.g. Refrigerators"
             error={subCategoryNameError}
           />
+
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+              Variant attributes *
+            </label>
+
+            <div className="flex flex-wrap gap-1.5">
+              {variantAttributes.map((attr) => (
+                <span
+                  key={attr}
+                  className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-[#EEF2FF] px-2.5 py-1 text-xs font-medium text-[#4F46E5]"
+                >
+                  {attr}
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveAttribute(attr)}
+                    aria-label={`Remove ${attr}`}
+                    className="rounded-full p-0.5 hover:bg-indigo-200/60"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={attributeInput}
+                onChange={(e) => {
+                  setAttributeInput(e.target.value);
+                  if (attributeError) setAttributeError('');
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddAttribute();
+                  }
+                }}
+                placeholder="e.g. Capacity, Star Rating, Color"
+                className="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/20"
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={handleAddAttribute}
+                className="shrink-0 px-3"
+              >
+                <Plus className="h-4 w-4" />
+                Add
+              </Button>
+            </div>
+
+            {attributeError && (
+              <p className="text-xs font-medium text-[#EF4444]">
+                {attributeError}
+              </p>
+            )}
+          </div>
 
           <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
             <Button
@@ -494,6 +639,7 @@ export default function CategoriesPage() {
           </div>
         </form>
       </Modal>
+
       <ConfirmModal
         open={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}

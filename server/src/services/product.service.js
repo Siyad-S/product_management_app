@@ -8,7 +8,7 @@ const create = async (data) => {
   const product = await Product.create(data);
   return Product.findById(product._id)
     .populate('category', 'name')
-    .populate('subCategory', 'name');
+    .populate('subCategory', 'name variantAttributes');
 };
 
 const findAll = async (query = {}) => {
@@ -37,7 +37,7 @@ const findAll = async (query = {}) => {
         from: 'categories',
         localField: 'category',
         foreignField: '_id',
-        pipeline: [{ $project: { name: 1 } }],
+        pipeline: [{ $project: { name: 1, variantAttributes: 1 } }],
         as: 'category',
       },
     },
@@ -52,7 +52,7 @@ const findAll = async (query = {}) => {
         from: 'subcategories',
         localField: 'subCategory',
         foreignField: '_id',
-        pipeline: [{ $project: { name: 1 } }],
+        pipeline: [{ $project: { name: 1, variantAttributes: 1 } }],
         as: 'subCategory',
       },
     },
@@ -116,7 +116,7 @@ const findAll = async (query = {}) => {
 const findByQuery = async (query, userId = null) => {
   const product = await Product.findOne({ ...query, is_deleted: false })
     .populate('category', 'name')
-    .populate('subCategory', 'name')
+    .populate('subCategory', 'name variantAttributes')
     .lean();
 
   if (!product) {
@@ -152,7 +152,7 @@ const update = async (id, data) => {
     { returnDocument: 'after', runValidators: true }
   )
     .populate('category', 'name')
-    .populate('subCategory', 'name');
+    .populate('subCategory', 'name variantAttributes');
 };
 
 module.exports = {

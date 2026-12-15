@@ -11,6 +11,11 @@ import {
   useToggleWishlistMutation,
 } from '@/store/api';
 import { formatPrice } from '@/lib/formatPrice';
+import {
+  formatVariantLabel,
+  getVariantAttributes,
+  getVariantKey,
+} from '@/lib/formatVariant';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,17 +35,28 @@ export default function ProductDetailPage() {
   
   const product = data?.data;
 
-  const defaultRam = useMemo(() => {
+  const defaultVariantKey = useMemo(() => {
     if (!product?.variants?.length) return null;
     const sorted = [...product.variants].sort((a, b) => a.price - b.price);
-    return sorted[0].ram;
+    return getVariantKey(sorted[0]);
   }, [product]);
 
-  const [selectedRam, setSelectedRam] = useState<number | null>(null);
-  const activeRam = selectedRam ?? defaultRam;
+  const [selectedVariantKey, setSelectedVariantKey] = useState<string | null>(
+    null
+  );
+  const activeVariantKey = selectedVariantKey ?? defaultVariantKey;
   const activeVariant =
-    product?.variants?.find((v) => v.ram === activeRam) ||
+    product?.variants?.find((v) => getVariantKey(v) === activeVariantKey) ||
     product?.variants?.[0];
+
+  const attributeColumns = useMemo(() => {
+    if (!product?.variants?.length) return ['Variant'];
+    const keys = new Set<string>();
+    product.variants.forEach((v) => {
+      Object.keys(getVariantAttributes(v)).forEach((k) => keys.add(k));
+    });
+    return keys.size > 0 ? Array.from(keys) : ['Variant'];
+  }, [product]);
 
   if (isLoading) {
     return (
@@ -153,19 +169,20 @@ export default function ProductDetailPage() {
 
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#64748B]">
-              Select RAM
+              Select {attributeColumns.join(' / ')}
             </p>
             <div className="flex flex-wrap gap-2">
-              {product.variants.map((variant) => {
-                const selected = variant.ram === activeVariant?.ram;
+              {product.variants.map((variant, idx) => {
+                const variantKey = getVariantKey(variant);
+                const selected = variantKey === getVariantKey(activeVariant || variant);
                 return (
                   <Button
-                    key={variant.ram}
+                    key={variantKey || idx}
                     variant={selected ? 'primary' : 'secondary'}
-                    onClick={() => setSelectedRam(variant.ram)}
+                    onClick={() => setSelectedVariantKey(variantKey)}
                     className="px-3.5 py-1.5 text-xs"
                   >
-                    {variant.ram} GB
+                    {formatVariantLabel(variant)}
                   </Button>
                 );
               })}
@@ -216,26 +233,38 @@ export default function ProductDetailPage() {
               <table className="w-full text-left text-sm">
                 <thead className="bg-slate-50 text-xs font-semibold uppercase text-[#64748B]">
                   <tr>
-                    <th className="px-3 py-2">RAM</th>
+                    {attributeColumns.map((col) => (
+                      <th key={col} className="px-3 py-2">
+                        {col}
+                      </th>
+                    ))}
                     <th className="px-3 py-2">Price</th>
                     <th className="px-3 py-2">Qty</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E8F0]">
-                  {product.variants.map((variant) => (
-                    <tr
-                      key={variant.ram}
-                      className={
-                        variant.ram === activeVariant?.ram
-                          ? 'bg-[#EEF2FF]/70 font-semibold'
-                          : ''
-                      }
-                    >
-                      <td className="px-3 py-2">{variant.ram} GB</td>
-                      <td className="px-3 py-2">{formatPrice(variant.price)}</td>
-                      <td className="px-3 py-2">{variant.qty}</td>
-                    </tr>
-                  ))}
+                  {product.variants.map((variant, idx) => {
+                    const variantKey = getVariantKey(variant);
+                    const attrs = getVariantAttributes(variant);
+                    const isSelected =
+                      activeVariant && variantKey === getVariantKey(activeVariant);
+                    return (
+                      <tr
+                        key={variantKey || idx}
+                        className={isSelected ? 'bg-[#EEF2FF]/70 font-semibold' : ''}
+                      >
+                        {attributeColumns.map((col) => (
+                          <td key={col} className="px-3 py-2">
+                            {attrs[col] || '-'}
+                          </td>
+                        ))}
+                        <td className="px-3 py-2">
+                          {formatPrice(variant.price)}
+                        </td>
+                        <td className="px-3 py-2">{variant.qty}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

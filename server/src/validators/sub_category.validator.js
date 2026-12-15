@@ -1,5 +1,22 @@
 const mongoose = require('mongoose');
 
+const normalizeVariantAttributes = (attrs) => {
+  if (!Array.isArray(attrs)) return null;
+  const seen = new Set();
+  const result = [];
+  for (const item of attrs) {
+    if (typeof item !== 'string') continue;
+    const trimmed = item.trim();
+    if (!trimmed) continue;
+    const lower = trimmed.toLowerCase();
+    if (!seen.has(lower)) {
+      seen.add(lower);
+      result.push(trimmed);
+    }
+  }
+  return result;
+};
+
 const validateCreateSubCategory = (body) => {
   const errors = [];
   const name = typeof body.name === 'string' ? body.name.trim() : '';
@@ -15,15 +32,27 @@ const validateCreateSubCategory = (body) => {
     errors.push({ field: 'category', message: 'Invalid category id' });
   }
 
+  if (body.variantAttributes !== undefined) {
+    const normalized = normalizeVariantAttributes(body.variantAttributes);
+    if (!normalized || normalized.length < 1) {
+      errors.push({
+        field: 'variantAttributes',
+        message: 'At least one variant attribute is required',
+      });
+    }
+  }
+
   return errors;
 };
 
 const validateUpdateSubCategory = (body) => {
   const errors = [];
-  const name = typeof body.name === 'string' ? body.name.trim() : '';
 
-  if (!name) {
-    errors.push({ field: 'name', message: 'Name is required' });
+  if (body.name !== undefined) {
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    if (!name) {
+      errors.push({ field: 'name', message: 'Name is required' });
+    }
   }
 
   if (body.category !== undefined) {
@@ -33,10 +62,21 @@ const validateUpdateSubCategory = (body) => {
     }
   }
 
+  if (body.variantAttributes !== undefined) {
+    const normalized = normalizeVariantAttributes(body.variantAttributes);
+    if (!normalized || normalized.length < 1) {
+      errors.push({
+        field: 'variantAttributes',
+        message: 'At least one variant attribute is required',
+      });
+    }
+  }
+
   return errors;
 };
 
 module.exports = {
+  normalizeVariantAttributes,
   validateCreateSubCategory,
   validateUpdateSubCategory,
 };

@@ -1,5 +1,27 @@
 const mongoose = require('mongoose');
 
+const getVariantKey = (variant) => {
+  if (
+    variant?.attributes &&
+    typeof variant.attributes === 'object' &&
+    !Array.isArray(variant.attributes)
+  ) {
+    const entries = Object.entries(variant.attributes)
+      .filter(([, v]) => typeof v === 'string' && v.trim() !== '')
+      .map(([k, v]) => `${k.trim().toLowerCase()}:${v.trim().toLowerCase()}`)
+      .sort();
+    if (entries.length > 0) {
+      return entries.join('|');
+    }
+  }
+
+  if (variant?.ram !== undefined && variant?.ram !== null && variant.ram !== '') {
+    return `ram:${Number(variant.ram)}`;
+  }
+
+  return '';
+};
+
 const validateVariants = (variants) => {
   const errors = [];
 
@@ -11,28 +33,57 @@ const validateVariants = (variants) => {
     return errors;
   }
 
-  const seenRams = new Set();
+  const seenKeys = new Set();
 
   variants.forEach((variant, index) => {
-    const ram = Number(variant?.ram);
+    const hasAttributes =
+      variant?.attributes &&
+      typeof variant.attributes === 'object' &&
+      !Array.isArray(variant.attributes) &&
+      Object.keys(variant.attributes).length > 0;
+
+    if (hasAttributes) {
+      const attrEntries = Object.entries(variant.attributes);
+      const hasEmpty = attrEntries.some(
+        ([, val]) => typeof val !== 'string' || !val.trim()
+      );
+      if (hasEmpty) {
+        errors.push({
+          field: `variants.${index}.attributes`,
+          message: 'All variant attribute values are required',
+        });
+      }
+    } else {
+      const ram = Number(variant?.ram);
+      if (!Number.isFinite(ram) || ram <= 0) {
+        errors.push({
+          field: `variants.${index}.ram`,
+          message: 'Variant attributes (or RAM > 0 GB) are required',
+        });
+      }
+    }
+
+    const key = getVariantKey(variant);
+    if (key) {
+      if (seenKeys.has(key)) {
+        errors.push({
+          field: `variants.${index}.attributes`,
+          message: 'Duplicate variant in same product',
+        });
+      } else {
+        seenKeys.add(key);
+      }
+    }
+
     const price = Number(variant?.price);
     const qty = Number(variant?.qty);
 
-    if (!Number.isFinite(ram) || ram <= 0) {
-      errors.push({
-        field: `variants.${index}.ram`,
-        message: 'RAM must be greater than 0 GB',
-      });
-    } else if (seenRams.has(ram)) {
-      errors.push({
-        field: `variants.${index}.ram`,
-        message: 'Duplicate RAM size in same product',
-      });
-    } else {
-      seenRams.add(ram);
-    }
-
-    if (variant?.price === '' || variant?.price === undefined || !Number.isFinite(price) || price < 0) {
+    if (
+      variant?.price === '' ||
+      variant?.price === undefined ||
+      !Number.isFinite(price) ||
+      price < 0
+    ) {
       errors.push({
         field: `variants.${index}.price`,
         message: 'Price must be 0 or greater',

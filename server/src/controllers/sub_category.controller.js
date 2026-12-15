@@ -8,6 +8,9 @@ const {
   update,
 } = require('../services/sub_category.service');
 const categoryService = require('../services/category.service');
+const {
+  normalizeVariantAttributes,
+} = require('../validators/sub_category.validator');
 
 const createSubCategory = asyncHandler(async (req, res) => {
   const trimmedName = req.body.name.trim();
@@ -26,9 +29,15 @@ const createSubCategory = asyncHandler(async (req, res) => {
     throw new ApiError(409, 'Sub-category already exists');
   }
 
+  const variantAttributes =
+    req.body.variantAttributes !== undefined
+      ? normalizeVariantAttributes(req.body.variantAttributes)
+      : ['RAM (GB)'];
+
   const subCategory = await create({
     name: trimmedName,
     category: categoryId,
+    variantAttributes,
   });
 
   res.status(201).json({
@@ -90,6 +99,12 @@ const updateSubCategory = asyncHandler(async (req, res) => {
       throw new ApiError(409, 'Sub-category already exists');
     }
     data.name = trimmedName;
+  }
+
+  if (req.body?.variantAttributes !== undefined) {
+    data.variantAttributes = normalizeVariantAttributes(
+      req.body.variantAttributes
+    );
   }
 
   if (typeof req.body?.is_deleted === 'boolean') {

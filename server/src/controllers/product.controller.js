@@ -13,12 +13,39 @@ const {
   deleteImageByUrl,
 } = require('../config/cloudinary');
 
-const normalizeVariants = (variants) =>
-  variants.map((v) => ({
-    ram: Number(v.ram),
-    price: Number(v.price),
-    qty: Number(v.qty),
-  }));
+const normalizeVariants = (variants, allowedAttributes = ['RAM (GB)']) =>
+  variants.map((v) => {
+    const attributes = {};
+    if (
+      v.attributes &&
+      typeof v.attributes === 'object' &&
+      !Array.isArray(v.attributes)
+    ) {
+      for (const attrName of allowedAttributes) {
+        const raw = v.attributes[attrName];
+        if (typeof raw !== 'string' || !raw.trim()) {
+          throw new ApiError(400, `${attrName} is required for every variant`);
+        }
+        attributes[attrName] = raw.trim();
+      }
+      return {
+        attributes,
+        price: Number(v.price),
+        qty: Number(v.qty),
+      };
+    }
+
+    // Legacy fallback when { ram, price, qty } is sent directly
+    const ramNum = Number(v.ram);
+    return {
+      attributes: {
+        [allowedAttributes[0] || 'RAM (GB)']: `${ramNum} GB`,
+      },
+      ram: ramNum,
+      price: Number(v.price),
+      qty: Number(v.qty),
+    };
+  });
 
 const createProduct = asyncHandler(async (req, res) => {
   const subCategoryId = req.body.subCategory.trim();
@@ -28,6 +55,10 @@ const createProduct = asyncHandler(async (req, res) => {
   if (!subCategory) {
     throw new ApiError(404, 'Sub-category not found');
   }
+
+  const allowedAttributes = subCategory?.variantAttributes?.length
+    ? subCategory.variantAttributes
+    : ['RAM (GB)'];
 
   let imageUrl = typeof req.body.image === 'string' ? req.body.image.trim() : '';
   if (req.file) {
@@ -41,7 +72,7 @@ const createProduct = asyncHandler(async (req, res) => {
     image: imageUrl,
     category: subCategory.category,
     subCategory: subCategory._id,
-    variants: normalizeVariants(req.body.variants),
+    variants: normalizeVariants(req.body.variants, allowedAttributes),
     createdBy: req.user._id,
   });
 
@@ -129,7 +160,17 @@ const updateProduct = asyncHandler(async (req, res) => {
   }
 
   if (Array.isArray(req.body?.variants)) {
-    data.variants = normalizeVariants(req.body.variants);
+    const targetSubCategoryId =
+      data.subCategory ||
+      currentProduct.subCategory?._id ||
+      currentProduct.subCategory;
+    const targetSubCategory = await subCategoryService.findByQuery({
+      _id: targetSubCategoryId,
+    });
+    const allowedAttributes = targetSubCategory?.variantAttributes?.length
+      ? targetSubCategory.variantAttributes
+      : ['RAM (GB)'];
+    data.variants = normalizeVariants(req.body.variants, allowedAttributes);
   }
 
   if (typeof req.body?.is_deleted === 'boolean') {

@@ -7,6 +7,7 @@ import { Heart, ImageIcon, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Product } from '@/types';
 import { formatPrice } from '@/lib/formatPrice';
+import { formatVariantLabel, getVariantKey } from '@/lib/formatVariant';
 import {
   useDeleteProductMutation,
   useToggleWishlistMutation,
@@ -115,9 +116,12 @@ export function ProductCard({ product }: { product: Product }) {
 
               <div className="mt-auto flex items-center justify-between gap-2 pt-1">
                 <div className="flex flex-wrap gap-1.5">
-                  {product.variants?.map((variant) => (
-                    <Badge key={variant.ram} className="rounded-md px-2">
-                      {variant.ram}GB
+                  {product.variants?.map((variant, idx) => (
+                    <Badge
+                      key={getVariantKey(variant) || idx}
+                      className="rounded-md px-2"
+                    >
+                      {formatVariantLabel(variant)}
                     </Badge>
                   ))}
                 </div>

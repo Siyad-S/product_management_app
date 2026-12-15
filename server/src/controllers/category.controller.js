@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const asyncHandler = require('../utils/asyncHandler');
 const { create, findByQuery, update, findAll } = require('../services/category.service');
+const SubCategory = require('../models/SubCategory');
 const ApiError = require('../utils/ApiError');
 
 const createCategory = asyncHandler(async (req, res) => {
@@ -9,6 +10,7 @@ const createCategory = asyncHandler(async (req, res) => {
     if (existingCategory) {
         throw new ApiError(409, 'Category already exists');
     }
+
     const category = await create({ name: trimmedName });
 
     res.status(201).json({
@@ -59,6 +61,19 @@ const updateCategory = asyncHandler(async (req, res) => {
 
     if (req.method === 'DELETE') {
         data.is_deleted = true;
+    }
+
+    if (data.is_deleted === true) {
+        const hasSubCategories = await SubCategory.exists({
+            category: req.params.id,
+            is_deleted: false,
+        });
+        if (hasSubCategories) {
+            throw new ApiError(
+                400,
+                'Cannot delete category while it has sub-categories. Delete its sub-categories first.'
+            );
+        }
     }
 
     const category = await update(req.params.id, data);

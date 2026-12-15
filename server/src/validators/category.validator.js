@@ -11,10 +11,12 @@ const validateCreateCategory = (body) => {
 
 const validateUpdateCategory = (body) => {
   const errors = [];
-  const name = typeof body.name === 'string' ? body.name.trim() : '';
 
-  if (!name) {
-    errors.push({ field: 'name', message: 'Name is required' });
+  if (body.name !== undefined) {
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    if (!name) {
+      errors.push({ field: 'name', message: 'Name is required' });
+    }
   }
 
   return errors;

@@ -101,7 +101,7 @@ export const api = createApi({
     }),
     addSubCategory: builder.mutation<
       ApiSingleResponse<SubCategory>,
-      { name: string; category: string }
+      { name: string; category: string; variantAttributes?: string[] }
     >({
       query: (body) => ({
         url: '/subcategories/create',
@@ -112,7 +112,12 @@ export const api = createApi({
     }),
     updateSubCategory: builder.mutation<
       ApiSingleResponse<SubCategory>,
-      { id: string; name: string; category?: string }
+      {
+        id: string;
+        name?: string;
+        category?: string;
+        variantAttributes?: string[];
+      }
     >({
       query: ({ id, ...body }) => ({
         url: `/subcategories/update/${id}`,
@@ -227,7 +232,8 @@ export const api = createApi({
         url: '/wishlist/list',
         params: params || undefined,
       }),
-      serializeQueryArgs: ({ endpointName }) => endpointName,
+      serializeQueryArgs: ({ endpointName, queryArgs }) =>
+        `${endpointName}-${queryArgs?.limit ?? 'default'}`,
       merge: (currentCache, newItems, { arg }) => {
         if (!arg?.page || arg.page <= 1) {
           return newItems;

@@ -1,12 +1,36 @@
 const mongoose = require('mongoose');
 
+const getVariantKey = (variant) => {
+  if (variant?.attributes) {
+    const entries =
+      variant.attributes instanceof Map
+        ? Array.from(variant.attributes.entries())
+        : Object.entries(variant.attributes);
+    if (entries.length > 0) {
+      return entries
+        .map(([k, v]) => `${String(k).trim().toLowerCase()}:${String(v).trim().toLowerCase()}`)
+        .sort()
+        .join('|');
+    }
+  }
+  if (variant?.ram !== undefined && variant?.ram !== null) {
+    return `ram:${Number(variant.ram)}`;
+  }
+  return '';
+};
+
 const variantSchema = new mongoose.Schema(
   {
+    attributes: {
+      type: Map,
+      of: String,
+      default: undefined,
+    },
     ram: {
       type: Number,
-      required: [true, 'RAM is required'],
+      required: false,
       validate: {
-        validator: (value) => value > 0,
+        validator: (value) => value === undefined || value === null || value > 0,
         message: 'RAM must be greater than 0 GB',
       },
     },
@@ -63,13 +87,13 @@ const productSchema = new mongoose.Schema(
           message: 'At least one variant is required',
         },
         {
-          // Prevent duplicate RAM sizes within the same product
+          // Prevent duplicate variant combinations within the same product
           validator: (variants) => {
             if (!Array.isArray(variants)) return false;
-            const rams = variants.map((v) => v.ram);
-            return new Set(rams).size === rams.length;
+            const keys = variants.map(getVariantKey);
+            return new Set(keys).size === keys.length;
           },
-          message: 'Duplicate RAM size in same product',
+          message: 'Duplicate variant combination in same product',
         },
       ],
     },

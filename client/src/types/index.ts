@@ -16,12 +16,14 @@ export interface SubCategory {
   _id: string;
   name: string;
   category: string;
+  variantAttributes?: string[];
   productCount?: number;
   createdAt?: string;
 }
 
 export interface Variant {
-  ram: number;
+  attributes?: Record<string, string>;
+  ram?: number;
   price: number;
   qty: number;
 }
@@ -29,6 +31,7 @@ export interface Variant {
 export interface PopulatedRef {
   _id: string;
   name: string;
+  variantAttributes?: string[];
 }
 
 export interface Product {
