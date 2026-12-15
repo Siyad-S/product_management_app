@@ -11,15 +11,25 @@ app.set('trust proxy', 1);
 
 const isProd = process.env.NODE_ENV === 'production';
 
-const rawClientUrl = isProd
-  ? process.env.CLIENT_URL
-  : process.env.CLIENT_URL || 'http://localhost:3000';
-
-const clientUrl = rawClientUrl ? rawClientUrl.replace(/\/$/, '') : '';
+const allowedOrigins = (
+  process.env.CLIENT_URL || (isProd ? '' : 'http://localhost:3000')
+)
+  .split(',')
+  .map((url) => url.trim().replace(/\/$/, ''))
+  .filter(Boolean);
 
 const corsOptions = {
-  origin: clientUrl || false,
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+    const normalized = origin.replace(/\/$/, '');
+    if (allowedOrigins.includes(normalized)) {
+      return callback(null, true);
+    }
+    return callback(new Error(`CORS blocked for origin: ${origin}`));
+  },
   credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
 };
 
 app.use(cors(corsOptions));
