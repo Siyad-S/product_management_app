@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment variables (never commit secrets)
+.env*
+!.env.example
+!**/.env.example
+
+# Build outputs
+.next/
+**/.next/
+out/
+dist/
+build/
+
+# Vercel
+.vercel
+**/.vercel
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
