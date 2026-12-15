@@ -13,10 +13,7 @@ const isProd = process.env.NODE_ENV === 'production';
 
 const allowedOrigins = (
   process.env.CLIENT_URL || (isProd ? '' : 'http://localhost:3000')
-)
-  .split(',')
-  .map((url) => url.trim().replace(/\/$/, ''))
-  .filter(Boolean);
+).replace(/\/$/, '');
 
 const corsOptions = {
   origin: allowedOrigins,
