@@ -6,9 +6,10 @@ A full-stack Product Management application built with **Next.js (App Router)**,
 
 ## Live Links
 
-- **Frontend (Vercel):** `<your-client-vercel-url>`
-- **Backend API (Vercel):** `<your-server-vercel-url>`
-- **Health Check:** `<your-server-vercel-url>/api/health`
+- **GitHub Repository:** [https://github.com/Siyad-S/product_management_app](https://github.com/Siyad-S/product_management_app)
+- **Frontend (Vercel):** [https://productmanagementappclient.vercel.app](https://productmanagementappclient.vercel.app)
+- **Backend API (Vercel):** [https://server-pearl-eight-74.vercel.app](https://server-pearl-eight-74.vercel.app)
+- **Health Check:** [https://server-pearl-eight-74.vercel.app/api/health](https://server-pearl-eight-74.vercel.app/api/health)
 
 ---
 
@@ -79,7 +80,7 @@ product_management_app/
 ### 1. Clone or pull the latest code
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/Siyad-S/product_management_app
 cd product_management_app
 # Or, if already cloned:
 git pull origin main
@@ -215,5 +216,5 @@ Deploy as **two separate Vercel projects** from this single repository:
    - Set `NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET`, `CLIENT_URL`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`.
    - Ensure MongoDB Atlas Network Access allows `0.0.0.0/0`.
 2. **Frontend Project (Root Directory: `client`)**
-   - Set `NEXT_PUBLIC_API_URL=https://<your-server-vercel-url>/api`.
-3. Update `CLIENT_URL` in the backend Vercel project to `https://<your-client-vercel-url>` (no trailing slash) and redeploy the backend so CORS and cross-site `HttpOnly` cookies work properly.
+   - Set `NEXT_PUBLIC_API_URL=https://server-pearl-eight-74.vercel.app/api`.
+3. Update `CLIENT_URL` in the backend Vercel project to `https://productmanagementappclient.vercel.app` (no trailing slash) and redeploy the backend so CORS and cross-site `HttpOnly` cookies work properly.

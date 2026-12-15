@@ -96,7 +96,7 @@ function ProductsContent() {
   const subCategories = subCategoriesData?.data || [];
   const products = productsData?.data || [];
   const total = productsData?.total || 0;
-  const totalPages = productsData?.totalPages || 1;
+  const totalPages = productsData?.totalPages || 1;  
 
   useEffect(() => {
     const target = loadMoreRef.current;

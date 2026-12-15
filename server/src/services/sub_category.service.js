@@ -26,8 +26,20 @@ const findAll = async (query = {}) => {
         {
             $lookup: {
                 from: 'products',
-                localField: '_id',
-                foreignField: 'subCategory',
+                let: { subId: '$_id' },
+                pipeline: [
+                    {
+                        $match: {
+                            $expr: {
+                                $and: [
+                                    { $eq: ['$subCategory', '$$subId'] },
+                                    { $eq: ['$is_deleted', false] },
+                                ],
+                            },
+                        },
+                    },
+                    { $project: { _id: 1 } },
+                ],
                 as: 'products',
             },
         },
