@@ -15,7 +15,16 @@ const findAll = async (query = {}) => {
   const aggregationQuery = [];
   const matchStage = { is_deleted: false };
 
-  if (query?.subCategory) {
+  if (Array.isArray(query?.subCategories) && query.subCategories.length > 0) {
+    matchStage.subCategory =
+      query.subCategories.length === 1
+        ? new mongoose.Types.ObjectId(query.subCategories[0])
+        : {
+            $in: query.subCategories.map(
+              (id) => new mongoose.Types.ObjectId(id)
+            ),
+          };
+  } else if (query?.subCategory) {
     matchStage.subCategory = new mongoose.Types.ObjectId(query.subCategory);
   }
 

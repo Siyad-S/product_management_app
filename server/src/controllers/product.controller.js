@@ -84,13 +84,23 @@ const createProduct = asyncHandler(async (req, res) => {
 
 const getProducts = asyncHandler(async (req, res) => {
   const { subCategory } = req.query;
+  const subCategoryIds = (Array.isArray(subCategory)
+    ? subCategory
+    : typeof subCategory === 'string'
+      ? subCategory.split(',')
+      : []
+  )
+    .map((id) => id.trim())
+    .filter(Boolean);
 
-  if (subCategory && !mongoose.Types.ObjectId.isValid(subCategory)) {
-    throw new ApiError(400, 'Invalid sub-category id');
+  for (const id of subCategoryIds) {
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      throw new ApiError(400, 'Invalid sub-category id');
+    }
   }
 
   const queries = {
-    subCategory,
+    subCategories: subCategoryIds,
     search: req.query?.search || '',
     page: req.query?.page,
     limit: req.query?.limit,

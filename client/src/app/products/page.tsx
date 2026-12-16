@@ -1,9 +1,9 @@
 'use client';
 
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Loader2, Plus, Search } from 'lucide-react';
+import { ChevronDown, Loader2, Plus, Search, SlidersHorizontal } from 'lucide-react';
 import {
   useGetCategoriesQuery,
   useGetProductsQuery,
@@ -26,9 +26,14 @@ function ProductsContent() {
 
   const urlSearch = searchParams.get('search') || '';
   const urlSubCategory = searchParams.get('subCategory') || '';
+  const selectedSubCategories = useMemo(
+    () => (urlSubCategory ? urlSubCategory.split(',').filter(Boolean) : []),
+    [urlSubCategory]
+  );
 
   const [searchInput, setSearchInput] = useState(urlSearch);
   const [page, setPage] = useState(1);
+  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -121,6 +126,69 @@ function ProductsContent() {
     router.push('/products');
   };
 
+  const toggleSubCategory = (subId: string) => {
+    const exists = selectedSubCategories.includes(subId);
+    const nextSelected = exists
+      ? selectedSubCategories.filter((id) => id !== subId)
+      : [...selectedSubCategories, subId];
+    updateUrlParams({ subCategory: nextSelected.join(',') });
+  };
+
+  const renderFilterList = () => (
+    <div className="space-y-4">
+      <label className="flex cursor-pointer items-center gap-2 text-sm text-[#0F172A]">
+        <input
+          type="checkbox"
+          checked={selectedSubCategories.length === 0}
+          onChange={() => updateUrlParams({ subCategory: '' })}
+          className="h-4 w-4 rounded border-slate-300 text-[#4F46E5] focus:ring-[#4F46E5]"
+        />
+        <span className={selectedSubCategories.length === 0 ? 'font-semibold' : ''}>
+          All
+        </span>
+      </label>
+
+      {categories.map((cat) => {
+        const catSubs = subCategories.filter((s) => s.category === cat._id);
+        if (catSubs.length === 0) return null;
+
+        return (
+          <div key={cat._id} className="space-y-1.5">
+            <p className="text-xs font-semibold text-[#0F172A]">{cat.name}</p>
+            <div className="space-y-1.5 pl-1">
+              {catSubs.map((sub) => {
+                const checked = selectedSubCategories.includes(sub._id);
+                return (
+                  <label
+                    key={sub._id}
+                    className="flex cursor-pointer items-center justify-between text-sm text-[#64748B] hover:text-[#0F172A]"
+                  >
+                    <span className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleSubCategory(sub._id)}
+                        className="h-4 w-4 rounded border-slate-300 text-[#4F46E5] focus:ring-[#4F46E5]"
+                      />
+                      <span
+                        className={checked ? 'font-semibold text-[#4F46E5]' : ''}
+                      >
+                        {sub.name}
+                      </span>
+                    </span>
+                    <span className="text-xs text-slate-400">
+                      ({sub.productCount ?? 0})
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+
   return (
     <PageTransition className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -154,92 +222,49 @@ function ProductsContent() {
         </div>
       </div>
 
-      {/* Mobile filter dropdown */}
+      {/* Mobile multi-select filter */}
       <div className="md:hidden">
-        <select
-          value={urlSubCategory}
-          onChange={(e) =>
-            updateUrlParams({ subCategory: e.target.value })
-          }
-          className="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0F172A]"
+        <button
+          type="button"
+          onClick={() => setMobileFilterOpen((prev) => !prev)}
+          className="flex w-full items-center justify-between rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm font-medium text-[#0F172A]"
         >
-          <option value="">All sub-categories</option>
-          {subCategories.map((sub) => (
-            <option key={sub._id} value={sub._id}>
-              {sub.name} ({sub.productCount ?? 0})
-            </option>
-          ))}
-        </select>
+          <span className="flex items-center gap-2">
+            <SlidersHorizontal className="h-4 w-4 text-[#64748B]" />
+            <span>
+              {selectedSubCategories.length > 0
+                ? `Filter by sub-category (${selectedSubCategories.length})`
+                : 'Filter by sub-category'}
+            </span>
+          </span>
+          <ChevronDown
+            className={`h-4 w-4 text-[#64748B] transition-transform ${
+              mobileFilterOpen ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
+
+        {mobileFilterOpen && (
+          <Card className="mt-2 p-4">
+            {renderFilterList()}
+            <Button
+              variant="secondary"
+              onClick={handleClearFilters}
+              className="mt-4 w-full py-1.5 text-xs"
+            >
+              Clear filter
+            </Button>
+          </Card>
+        )}
       </div>
 
       <div className="grid gap-6 md:grid-cols-[220px_1fr]">
-        <Card className="hidden h-fit p-4 md:block">
+        <Card className="hidden h-fit p-4 md:sticky md:top-20 md:block md:max-h-[calc(100vh-6rem)] md:overflow-y-auto">
           <p className="mb-3 text-xs font-bold uppercase tracking-wider text-[#64748B]">
             Filter by sub-category
           </p>
 
-          <div className="space-y-4">
-            <label className="flex cursor-pointer items-center gap-2 text-sm text-[#0F172A]">
-              <input
-                type="checkbox"
-                checked={!urlSubCategory}
-                onChange={() => updateUrlParams({ subCategory: '' })}
-                className="h-4 w-4 rounded border-slate-300 text-[#4F46E5] focus:ring-[#4F46E5]"
-              />
-              <span className={!urlSubCategory ? 'font-semibold' : ''}>
-                All
-              </span>
-            </label>
-
-            {categories.map((cat) => {
-              const catSubs = subCategories.filter(
-                (s) => s.category === cat._id
-              );
-              if (catSubs.length === 0) return null;
-
-              return (
-                <div key={cat._id} className="space-y-1.5">
-                  <p className="text-xs font-semibold text-[#0F172A]">
-                    {cat.name}
-                  </p>
-                  <div className="space-y-1.5 pl-1">
-                    {catSubs.map((sub) => {
-                      const checked = urlSubCategory === sub._id;
-                      return (
-                        <label
-                          key={sub._id}
-                          className="flex cursor-pointer items-center justify-between text-sm text-[#64748B] hover:text-[#0F172A]"
-                        >
-                          <span className="flex items-center gap-2">
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() =>
-                                updateUrlParams({
-                                  subCategory: checked ? '' : sub._id,
-                                })
-                              }
-                              className="h-4 w-4 rounded border-slate-300 text-[#4F46E5] focus:ring-[#4F46E5]"
-                            />
-                            <span
-                              className={
-                                checked ? 'font-semibold text-[#4F46E5]' : ''
-                              }
-                            >
-                              {sub.name}
-                            </span>
-                          </span>
-                          <span className="text-xs text-slate-400">
-                            ({sub.productCount ?? 0})
-                          </span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          {renderFilterList()}
 
           <Button
             variant="secondary"
