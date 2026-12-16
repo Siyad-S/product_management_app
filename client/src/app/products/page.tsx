@@ -191,32 +191,34 @@ function ProductsContent() {
 
   return (
     <PageTransition className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
+      <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="relative min-w-0 flex-1">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B] sm:left-3" />
           <input
             type="text"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search by product name..."
-            className="w-full rounded-lg border border-[#E2E8F0] bg-white py-2.5 pl-9 pr-4 text-sm text-[#0F172A] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/20"
+            className="w-full min-w-0 rounded-lg border border-[#E2E8F0] bg-white py-2 pl-8 pr-2.5 text-xs text-[#0F172A] focus:border-[#4F46E5] focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/20 sm:py-2.5 sm:pl-9 sm:pr-4 sm:text-sm"
           />
         </div>
 
-        <div className="flex flex-col gap-2 min-[360px]:flex-row min-[360px]:items-center">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <Button
             onClick={() => updateUrlParams({ search: searchInput })}
-            className="w-full py-2.5 min-[360px]:flex-1 sm:flex-initial"
+            className="whitespace-nowrap px-2.5 py-2 text-xs sm:px-4 sm:py-2.5 sm:text-sm"
           >
             Search
           </Button>
-          <Link
-            href="/products/new"
-            className="w-full min-[360px]:flex-1 sm:flex-initial"
-          >
-            <Button variant="add" className="w-full whitespace-nowrap py-2.5">
-              <Plus className="h-4 w-4" />
-              Add product
+          <Link href="/products/new" className="shrink-0">
+            <Button
+              variant="add"
+              className="gap-1 whitespace-nowrap px-2.5 py-2 text-xs sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm"
+            >
+              <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span>
+                Add<span className="hidden sm:inline"> product</span>
+              </span>
             </Button>
           </Link>
         </div>
