@@ -587,29 +587,6 @@ export function ProductForm({ product }: { product?: Product }) {
             </p>
           )}
         </div>
-
-        <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() =>
-              router.push(
-                isEdit && product ? `/products/${product._id}` : '/products'
-              )
-            }
-            className="w-full sm:flex-1"
-          >
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full sm:flex-1"
-          >
-            {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-            Save product
-          </Button>
-        </div>
       </Card>
 
       <Card className="h-fit space-y-4 p-4 sm:p-5">
@@ -749,6 +726,29 @@ export function ProductForm({ product }: { product?: Product }) {
           </>
         )}
       </Card>
+
+      <div className="flex flex-col-reverse gap-3 sm:flex-row lg:col-span-2 lg:justify-end">
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() =>
+            router.push(
+              isEdit && product ? `/products/${product._id}` : '/products'
+            )
+          }
+          className="w-full sm:flex-1 lg:w-36 lg:flex-initial"
+        >
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          disabled={isSubmitting}
+          className="w-full sm:flex-1 lg:w-44 lg:flex-initial"
+        >
+          {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+          Save product
+        </Button>
+      </div>
     </form>
   );
 }
