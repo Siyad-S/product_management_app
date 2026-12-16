@@ -16,10 +16,10 @@ A full-stack Product Management application built with **Next.js (App Router)**,
 ## Features
 
 - **Authentication (`HttpOnly` Cookie JWT):** Signup, login, session persistence (`/api/auth/me`), and logout (`/api/auth/logout`) using `HttpOnly`, `SameSite` cookies and `bcryptjs` password hashing.
-- **Category & Sub-category Tree:** Create, edit (via modals), and soft-delete categories and sub-categories with live sub-category and product counts.
-- **Products & Compulsory Variants:** Create and edit products with at least one variant (`ram`, `price`, `qty`), duplicate-RAM prevention, and soft-delete with confirmation modals.
+- **Category & Sub-category Tree:** Create, edit (via modals), and soft-delete categories and sub-categories with live counts, custom `variantAttributes` per sub-category (e.g. `RAM (GB)`, `Capacity, Star Rating`, `Size, Color`), and deletion protection for non-empty categories.
+- **Products & Dynamic Variants:** Create and edit products with at least one variant matching the selected sub-category's `variantAttributes` (`attributes`, `price`, `qty`, with legacy `ram` support), duplicate-variant prevention, and soft-delete with confirmation modals.
 - **Cloudinary Image Upload & Cleanup:** Upload product images (`JPG`, `PNG`, `WEBP`, `GIF`, max 5 MB) via `multer` memory storage to Cloudinary (`product-management-app` folder). Replacing, clearing, or deleting a product automatically cleans up the previous Cloudinary asset.
-- **Browse, Search, Filter & Scroll Pagination:** Debounced product search, sub-category sidebar filter (dropdown on mobile), URL-synced query parameters, and infinite scroll pagination (`IntersectionObserver`).
+- **Browse, Search, Multi-Select Filter & Scroll Pagination:** Debounced product search, sticky multi-select sub-category sidebar filter (collapsible on mobile), URL-synced query parameters (`?search=&subCategory=id1,id2`), and infinite scroll pagination (`IntersectionObserver`, 3 items per page).
 - **Wishlist:** Optimistic heart toggle on product cards and detail pages, navbar count badge, and a dedicated `/wishlist` view with infinite scroll.
 - **Responsive & Animated UI:** Mobile-first layout (down to `<355px`) with Framer Motion page transitions, modal portals, and Sonner toast notifications.
 
@@ -46,11 +46,13 @@ product_management_app/
 │   ├── src/
 │   │   ├── app/                # App Router pages (/login, /signup, /products, /categories, /wishlist)
 │   │   ├── components/         # Navbar, AuthGuard, ProductCard, ProductForm, Providers, ui/
-│   │   ├── lib/                # Constants & Indian price formatter (Rs.)
+│   │   ├── lib/                # Constants, formatPrice (Rs.), formatVariant
 │   │   ├── store/              # Redux store, authSlice, RTK Query api.ts
 │   │   └── types/              # Shared TypeScript interfaces
 │   └── package.json
 ├── server/                     # Express backend (MVC + service layer)
+│   ├── api/
+│   │   └── index.js            # Vercel serverless entry (connectDb + Express app)
 │   ├── src/
 │   │   ├── config/             # db.js (cached Mongo connection), cloudinary.js
 │   │   ├── controllers/        # auth, category, sub_category, product, wishlist
@@ -60,7 +62,7 @@ product_management_app/
 │   │   ├── services/           # Query, filter & pagination logic
 │   │   ├── utils/              # ApiError, asyncHandler
 │   │   ├── validators/         # Request payload validators
-│   │   ├── app.js              # Express app & serverless DB middleware
+│   │   ├── app.js              # Express app, CORS, routes, error handler
 │   │   └── server.js           # Local server entry point
 │   ├── vercel.json             # Vercel serverless routing for Express
 │   └── package.json
@@ -161,8 +163,8 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 ### 4. First-Time Usage & Notes
 
 1. Go to `/signup` to create your account (sets an `HttpOnly` auth cookie and redirects to `/products`).
-2. Visit `/categories` to add at least one **Category** and **Sub-category**.
-3. Click **+ Add product** to create a product with one or more RAM variants and an optional image.
+2. Visit `/categories` to add at least one **Category** and **Sub-category** (with its `variantAttributes`, e.g., `RAM (GB)` or `Capacity, Star Rating`).
+3. Click **+ Add product** to create a product with one or more variants and an optional image.
 4. **Cookie/CORS note:** Make sure `CLIENT_URL` in `server/.env` matches the exact browser origin (`http://localhost:3000`) with no trailing slash so `HttpOnly` cookies are accepted.
 
 ---
@@ -197,7 +199,7 @@ Base URL: `/api`
 
 | Method | Endpoint | Auth | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/products/list?search=&subCategory=&page=&limit=` | Protected | List products with search, filter, and pagination |
+| `GET` | `/api/products/list?search=&subCategory=&page=&limit=` | Protected | List products with search, multi-select `subCategory` (`id1,id2`), and pagination |
 | `GET` | `/api/products/:id` | Protected | Get single product with all variants |
 | `POST` | `/api/products/create` | Protected | Create product (`multipart/form-data` or JSON) |
 | `PUT` | `/api/products/update/:id` | Protected | Update product & replace variants / image |
